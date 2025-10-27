@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 
-const API_BASE = "https://localhost:5000"
+const API_BASE = "http://localhost:5000"
 
 
 const App = () => {
@@ -20,17 +20,40 @@ const App = () => {
   }, []);
 
   // --- Fake Login ---
-  const handleLogin = (e) => {
+  // const handleLogin = (e) => {
+  //   e.preventDefault();
+  //   if (email === "test@gmail.com" && password === "1234") {
+  //     localStorage.setItem("user", email);
+  //     setIsLoggedIn(true);
+  //     fetchTodos();
+  //     alert("Login successful!");
+  //   } else {
+  //     alert("Invalid credentials!");
+  //   }
+  // };
+
+  const handleLogin = async(e)=>{
     e.preventDefault();
-    if (email === "test@gmail.com" && password === "1234") {
-      localStorage.setItem("user", email);
-      setIsLoggedIn(true);
-      fetchTodos();
-      alert("Login successful!");
-    } else {
-      alert("Invalid credentials!");
+    try {
+      const response= await axios.post(`${API_BASE}/user/login`,{
+        email: email,
+        password: password
+      })
+      const token= response.data.token
+      console.log(token)
+
+      console.log(response.data.user)
+
+      if (response.data.user) {
+        localStorage.setItem("user",response.data.user.email)
+        localStorage.setItem("token",token)
+        setIsLoggedIn(true)
+        fetchTodos();
+      }
+    } catch (error) {
+      console.log(error)
     }
-  };
+  }
 
   // --- Logout ---
   const handleLogout = () => {
@@ -42,8 +65,9 @@ const App = () => {
   // --- Fetch Todos (Read) ---
   const fetchTodos = async () => {
     try {
-      const res = await axios.get("https://jsonplaceholder.typicode.com/todos?_limit=5");
-      setTodos(res.data);
+      const res = await axios.get(`${API_BASE}/todo/todo`);
+       console.log("Fetched todos:", res.data);
+      setTodos(res.data.todoo);
     } catch (err) {
       console.error("Error fetching todos:", err);
     }
@@ -54,11 +78,13 @@ const App = () => {
     if (!newTodo.trim()) return alert("Please enter a todo");
 
     try {
-      const res = await axios.post("https://jsonplaceholder.typicode.com/todos", {
+      const res = await axios.post(`${API_BASE}/todo/add`, {
         title: newTodo,
         completed: false,
+        description: newTodo,
       });
-      setTodos([...todos, res.data]);
+      // backend returns the created document in `newTodo`
+      setTodos([...todos, res.data.newTodo]);
       setNewTodo("");
     } catch (err) {
       console.error("Error adding todo:", err);
@@ -68,8 +94,8 @@ const App = () => {
   // --- Delete Todo (Delete) ---
   const deleteTodo = async (id) => {
     try {
-      await axios.delete();
-      setTodos(todos.filter((todo) => todo.id !== id));
+      await axios.delete(`${API_BASE}/todo/${id}`);
+      setTodos(todos.filter((todo) => todo._id !== id));
     } catch (err) {
       console.error("Error deleting todo:", err);
     }
@@ -83,12 +109,15 @@ const App = () => {
 
   const saveEdit = async (id) => {
     try {
-      const res = await axios.put( {
+      const res = await axios.put(`${API_BASE}/todo/${id}`, {
         title: editText,
         completed: false,
       });
+      // controller returns the updated document in `updateTodo`
       setTodos(
-        todos.map((todo) => (todo.id === id ? { ...todo, title: res.data.title } : todo))
+        todos.map((todo) =>
+          todo._id === id ? { ...todo, title: res.data.updateTodo.title } : todo
+        )
       );
       setEditTodoId(null);
       setEditText("");
@@ -158,10 +187,10 @@ const App = () => {
       <ul>
         {todos.map((todo) => (
           <li
-            key={todo.id}
+            key={todo._id}
             className="border p-2 mb-2 rounded flex justify-between items-center"
           >
-            {editTodoId === todo.id ? (
+            {editTodoId === todo._id ? (
               <>
                 <input
                   className="border p-1 mr-2 flex-1"
@@ -170,7 +199,7 @@ const App = () => {
                 />
                 <button
                   className="bg-blue-500 text-white px-2 py-1 rounded mr-1"
-                  onClick={() => saveEdit(todo.id)}
+                  onClick={() => saveEdit(todo._id)}
                 >
                   Save
                 </button>
@@ -187,13 +216,13 @@ const App = () => {
                 <div>
                   <button
                     className="bg-yellow-500 text-white px-2 py-1 rounded mr-2"
-                    onClick={() => startEdit(todo.id, todo.title)}
+                    onClick={() => startEdit(todo._id, todo.title)}
                   >
                     Edit
                   </button>
                   <button
                     className="bg-red-500 text-white px-2 py-1 rounded"
-                    onClick={() => deleteTodo(todo.id)}
+                    onClick={() => deleteTodo(todo._id)}
                   >
                     Delete
                   </button>

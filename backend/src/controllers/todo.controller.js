@@ -4,7 +4,7 @@ const addTodo= async(req,res)=>{
     try {
         const{title,description,completed}=req.body;
         if(!title || !description){
-            return res.status(500).json({message:"title and description not found"})
+            return res.status(500).json({message:"title or description not found"})
         }
         const newTodo = new Todo({title,description,completed})
         await newTodo.save();
@@ -22,7 +22,7 @@ const getTodo= async(req,res)=>{
 
 const updateTodo= async(req,res)=>{
     const {id}=req.params
-    const updateTodo= await Todo.findByIdAndUpdate(id,req.body,{new:true})
+    const updateTodo = await Todo.findByIdAndUpdate(id,req.body,{new:true})
     res.status(201).json({message:"data updated successfully",updateTodo})
 }
 
